@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="de">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Potoo Browser</title>
+<meta name="description" content="Potoo, a browser for Linux that blocks ads by itself. Blends in. Blocks ads.">
+<link rel="canonical" href="https://lamahrr.github.io/potoo/">
+<link rel="icon" href="potoo.svg" type="image/svg+xml">
+<meta property="og:type" content="website">
+<meta property="og:title" content="Potoo Browser">
+<meta property="og:description" content="Potoo, a browser for Linux that blocks ads by itself. Blends in. Blocks ads.">
+<meta property="og:url" content="https://lamahrr.github.io/potoo/">
+<meta property="og:image" content="https://lamahrr.github.io/potoo/bilder/vorschau.png">
+<meta name="twitter:card" content="summary_large_image">
+<style>
+@font-face{font-family:"Familjen Grotesk";font-weight:400 700;font-display:swap;src:url(familjen-grotesk.woff2) format("woff2")}
+:root{color-scheme:dark;--eye:#ffcf4a;--bird:#a98cf5;--bg:#0d181c;--ink:#f2ecdc;--soft:#b3bdb8;--line:#26383d;--no:#87969a;--hero:#14343c;--far:#102b32;--near:#0b2026;--moon:#f3d98f;--band:#14343c;--card:#0d181c;--col:#1b434c;--colink:#ffcf4a;--end:#14343c;--say:#f2ecdc}
+:root[data-mode=day]{color-scheme:light;--bg:#fff;--ink:#20163a;--soft:#5a4f70;--line:#ddd7e6;--no:#766c8a;--hero:#ffcf4a;--far:#f9c23a;--near:#f3b52b;--moon:#ffdf83;--band:#ffcf4a;--card:#fff;--col:#ffcf4a;--colink:#20163a;--end:#a98cf5;--say:#fff}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:18px/1.55 "Familjen Grotesk",system-ui,sans-serif;overflow-x:clip}
+img,video{max-width:100%;height:auto;display:block}
+a{color:inherit;text-underline-offset:3px}
+h1,h2,h3{line-height:1.05;margin:0;font-weight:700;letter-spacing:-.02em;text-wrap:balance}
+h1{font-size:clamp(44px,7vw,92px);line-height:.96;letter-spacing:-.035em}
+h2{font-size:clamp(30px,3.6vw,48px);max-width:20em;margin-bottom:.5em}
+h3{font-size:20px;letter-spacing:0;margin-bottom:8px}
+p{margin:0 0 14px;max-width:62ch}
+:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.in{max-width:1240px;margin:0 auto;width:100%;padding-inline:max(4vw,18px)}
+section{padding-block:clamp(48px,7vw,104px)}
+kbd{font:600 .82em "Familjen Grotesk",sans-serif;border:1.5px solid currentColor;border-radius:4px;padding:0 5px;white-space:nowrap}
+video{border-radius:8px;background:#141217;outline:1px solid var(--line)}
+figure{margin:0}
+figcaption{margin-top:12px;color:var(--soft);font-size:17px;max-width:52ch}
+figcaption b{color:var(--ink)}
+/* Hero */
+.hero{position:relative;background:var(--hero);overflow:hidden;min-height:min(820px,100svh);--b:clamp(230px,37vw,500px);padding-bottom:150px}
+.top{display:flex;align-items:center;gap:22px;padding-block:18px;font-weight:600;position:relative;z-index:3}
+.top strong{font-size:22px;margin-right:auto}
+.top a{text-decoration:none;padding:10px 0}.top a:hover{text-decoration:underline}
+#lang,#mode{font:inherit;color:inherit;background:none;border:0;min-width:44px;min-height:44px;cursor:pointer;text-decoration:underline;text-underline-offset:3px}
+.words{position:relative;z-index:2;padding-top:clamp(20px,5vw,64px)}
+.words>*{max-width:min(600px,52vw)}
+.words p{font-size:clamp(18px,1.6vw,21px);line-height:1.45;margin-top:26px}
+.words small{display:block;font-size:16px;line-height:1.5}
+.trees{position:absolute;inset:auto 0 0;width:100%;height:46%}
+.perch{position:absolute;inset:auto 0 0;height:0}
+.branch{position:absolute;left:0;bottom:64px;width:100%;height:62px;display:block}
+.perch .bird{position:absolute;right:max(5vw,calc(50vw - 600px));bottom:calc(112px - .207*var(--b));width:var(--b);height:auto;overflow:visible;cursor:pointer}
+.moon{position:absolute;right:max(5vw,calc(50vw - 600px));bottom:calc(112px + .13*var(--b));width:calc(var(--b)*1.02);aspect-ratio:1;border-radius:50%;background:var(--moon)}
+.twig{position:absolute;left:4%;bottom:104px;width:130px;height:auto}
+.ad{position:absolute;left:0;top:0;z-index:2;padding:7px 12px;font-weight:700;font-size:15px;line-height:1.1;white-space:nowrap;pointer-events:none;will-change:transform}
+.say{position:absolute;z-index:3;background:var(--say);color:#20163a;border-radius:14px;padding:10px 16px;font-weight:600;line-height:1.3;width:max-content;max-width:230px;opacity:0;transition:opacity .15s;pointer-events:none;right:calc(max(5vw,50vw - 600px) + var(--b)*.9);bottom:calc(112px + var(--b)*.18)}
+.say.on{opacity:1}
+.eaten{position:absolute;left:0;right:0;bottom:18px;z-index:3;font-weight:600}
+.eaten b{font-size:1.25em}
+.bird .pupil{transition:transform .12s ease-out}
+.bird .lid{transform:translateY(-50px);transition:transform .13s ease-in}
+.bird.blink .lid,.bird.asleep .lid{transform:none}.bird.asleep .lid{transition-duration:.6s}
+.bird .throat{opacity:0;transform:scaleY(.1);transform-origin:170px 98px;transition:transform .14s ease-out,opacity .05s}
+.bird.gulp .throat{opacity:1;transform:none}
+.bird .body{transform-origin:158px 212px;transition:transform .4s cubic-bezier(.3,1.4,.5,1)}
+.bird.hop .body{transform:translateY(-8px) rotate(-3deg)}
+/* Text and clips */
+.cols{columns:2;column-gap:clamp(28px,5vw,72px);margin-top:26px}.cols p{break-inside:avoid;max-width:none}
+.wide video{width:100%}
+.duo{display:grid;grid-template-columns:minmax(0,1.75fr) minmax(0,1fr);gap:clamp(24px,4vw,56px);align-items:end}
+.pair{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:clamp(20px,3vw,40px);margin-top:clamp(32px,5vw,64px)}
+.three{display:grid;grid-template-columns:repeat(3,minmax(0,1fr));gap:clamp(18px,2.4vw,32px)}
+.rule{border-top:1px solid var(--line)}
+/* Comparison */
+.scroll{overflow-x:auto}
+table{width:100%;border-collapse:collapse}
+td,th{text-align:left;padding:12px 14px 12px 0;border-bottom:1px solid var(--line);font-weight:400}
+th{font-weight:700}
+.cmp td:nth-child(2),.cmp th:nth-child(2){background:var(--col);color:var(--colink);padding-left:16px;font-weight:700}
+.cmp td:nth-child(3),.cmp th:nth-child(3){padding-left:20px}
+.no{color:var(--no)}.yes{font-weight:700}
+.fine{font-size:15px;color:var(--soft);margin-top:18px;max-width:86ch}
+.even{grid-template-columns:repeat(2,minmax(0,1fr));align-items:start}
+.term{margin:6px 0 0;padding:20px 22px;background:#081013;color:#cfe3d8;border-radius:8px;outline:1px solid var(--line);font:14.5px/1.65 ui-monospace,"JetBrains Mono","DejaVu Sans Mono",monospace;overflow-x:auto}.term b{color:#ffcf4a;font-weight:600}
+/* The day */
+.sky{position:relative;padding:clamp(40px,5vw,72px) 0 0;height:clamp(600px,56vw,720px);overflow:hidden;color:#f2ecdc;--b:clamp(190px,25vw,330px)}
+.sky.light{color:#20163a}
+.sky>svg.back{position:absolute;inset:0;width:100%;height:100%}
+.sky .in{position:relative;z-index:2}
+.sky .in>*{max-width:min(560px,100%)}
+.clock{display:flex;align-items:center;gap:18px;margin-top:20px}
+.clock b{font-size:44px;line-height:1;letter-spacing:-.02em;width:2.9em;font-variant-numeric:tabular-nums}
+input[type=range]{flex:1;height:44px;margin:0;accent-color:var(--eye);background:none}
+/* Memes */
+.memes{background:var(--band)}
+.meme{background:var(--card);display:flex;flex-direction:column}
+.meme>b,.meme>p{font-weight:700;font-size:20px;line-height:1.2;padding:14px 16px;margin:0}.meme>p{margin-top:auto}
+.pic{position:relative;aspect-ratio:4/3;overflow:hidden;background:#17131f;color:#cfc8dc}
+.pic .bird{position:absolute;height:auto;overflow:visible}
+.player s{position:absolute;left:0;right:0;bottom:12px;height:4px;background:#ffffff33}.player i{position:absolute;z-index:1;left:0;bottom:12px;height:4px;width:38%;background:#e5484d}
+.modal{position:absolute;left:4%;top:30%;width:72%;background:#fff;color:#111;border-radius:10px;padding:12px 14px;font:600 14px/1.35 system-ui,sans-serif;transform:rotate(7deg)}
+.modal u{display:inline-block;margin-top:8px;text-decoration:none;background:#2563eb;color:#fff;border-radius:99px;padding:4px 10px;font-size:13px}
+.ram{position:absolute;inset:0;display:grid;align-content:center;gap:16px;padding:0 7%;font-weight:600;font-size:15px}
+.ram div{display:grid;gap:4px}.bar{height:22px;background:#ffffff1c}.bar i{display:block;height:100%}
+.zzz{position:absolute;right:22%;bottom:14%;font-weight:700;font-size:20px;color:var(--bird)}
+.after{margin:26px 0 0}
+#m3{background:#14343c}#m3 .lid{transform:translateY(-25px)}#m3 .pupil{transform:translate(-7px,4px) scale(.8);transform-origin:163px 70px}#m3 .bird:hover .lid{transform:none}
+/* Questions and the small print */
+.qa h3{margin-top:0}.qa div{break-inside:avoid;margin-bottom:26px}.qa p{margin:0}
+.end{background:var(--end)}
+.end .three{gap:clamp(28px,4vw,60px)}
+.end h2{font-size:26px}
+.end p,.end li,.end dd,.end dt{font-size:16px;line-height:1.5}
+dl{display:grid;grid-template-columns:auto minmax(0,1fr);gap:7px 16px;margin:0}dd{margin:0}dt{font-weight:700}
+footer{background:var(--end);padding-bottom:36px;font-size:16px}footer .in>div{border-top:1.5px solid var(--ink);padding-top:18px}footer p{max-width:none}
+@media(max-width:860px){
+.duo,.end .three{grid-template-columns:minmax(0,1fr)}.cols{columns:1}.meme>b,.meme>p{font-size:16px;padding:12px}.modal{font-size:11px;padding:8px 10px}.modal u{font-size:10px}.ram{font-size:12px;gap:8px}.bar{height:14px}
+.words>*{max-width:100%}.hero{--b:clamp(230px,62vw,380px);padding-bottom:calc(136px + var(--b)*1.15);min-height:0}
+.say{right:auto;left:18px;bottom:calc(120px + var(--b)*.5);max-width:36vw}
+.sky{height:clamp(640px,150vw,760px);--b:clamp(210px,52vw,320px)}
+.top a{display:none}
+}
+@media(max-width:640px){body{font-size:17px}.pair,.three{grid-template-columns:minmax(0,1fr)}.meme>b,.meme>p{font-size:19px}.modal{font-size:14px;padding:12px 14px}.modal u{font-size:13px}.ram{font-size:15px;gap:16px}.bar{height:22px}td,th{padding:10px 6px 10px 0;font-size:14px;line-height:1.3}th{font-size:13px}.cmp td:nth-child(2),.cmp th:nth-child(2){padding-left:6px}.cmp td:nth-child(3),.cmp th:nth-child(3){padding-left:8px}}
+@media(prefers-reduced-motion:reduce){.say,.bird *{transition:none!important}}
+body:not(.en) .en,body.en .de,[data-mode=day] .tag,:root:not([data-mode=day]) .nacht{display:none!important}
+</style>
+<script>try{document.documentElement.dataset.mode=localStorage.getItem('potoo-mode')||'night'}catch{}</script>
+</head>
+<body>
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+<linearGradient id="plumage" x1=".2" y1="0" x2=".6" y2="1"><stop offset="0" stop-color="#d3c4ff"/><stop offset="1" stop-color="#8f70f2"/></linearGradient>
+<linearGradient id="wing" x1="0" y1="0" x2=".3" y2="1"><stop offset="0" stop-color="#7c5ce6"/><stop offset="1" stop-color="#5236ad"/></linearGradient>
+<clipPath id="socket"><circle cx="162" cy="70" r="20"/></clipPath>
+</defs></svg>
+
+<header class="hero" id="hero">
+<svg class="trees" viewBox="0 0 1200 400" preserveAspectRatio="none" aria-hidden="true"><path d="M0 250C90 190 150 220 230 180S400 230 500 200S690 130 800 170S1000 210 1200 130V400H0Z" fill="var(--far)"/><path d="M0 330C120 270 240 320 360 290S600 320 760 280S1040 300 1200 250V400H0Z" fill="var(--near)"/></svg>
+<div class="in top"><strong>Potoo</strong><a href="#vergleich"><span class="de">Vergleich</span><span class="en">Compare</span></a><a href="#vogel"><span class="de">Der Vogel</span><span class="en">The bird</span></a><a href="#fragen"><span class="de">Fragen</span><span class="en">Questions</span></a><button id="mode" type="button"><span class="tag"><span class="de">Hell</span><span class="en">Light</span></span><span class="nacht"><span class="de">Dunkel</span><span class="en">Dark</span></span></button><button id="lang" type="button"><span class="de">English</span><span class="en">Deutsch</span></button></div>
+<div class="in words">
+<h1 class="de">Der Browser, der Werbung frisst.</h1><h1 class="en">The browser that eats ads.</h1>
+<p class="de">Potoo ist ein Chromium-Browser für Linux. Der Werbeblocker ist eingebaut, deine Chrome-Erweiterungen laufen weiter, und oben links sitzt ein Vogel, der alles verputzt, was der Blocker fängt.</p><p class="en">Potoo is a Chromium browser for Linux. The ad blocker is built in, your Chrome extensions keep working, and in the top left sits a bird that polishes off whatever the blocker catches.</p>
+<small class="de">Noch nicht zum Herunterladen. Kommt als Flatpak-Datei über GitHub.</small><small class="en">Not available for download yet. Coming as a Flatpak file on GitHub.</small>
+</div>
+<div class="perch" id="perch"><i class="moon"></i><svg class="branch" viewBox="0 0 1200 60" preserveAspectRatio="none" aria-hidden="true"><path d="M-10 26C180 14 330 34 520 24S900 20 1210 30L1210 52C980 44 760 50 540 46S200 40 -10 54Z" fill="#6b4530"/><path d="M-10 26C180 14 330 34 520 24S900 20 1210 30L1210 36C900 26 700 32 520 31S180 22 -10 34Z" fill="#94674a"/></svg><svg class="twig" viewBox="0 0 130 70" aria-hidden="true"><path d="M4 66Q40 58 62 22" fill="none" stroke="#6b4530" stroke-width="8" stroke-linecap="round"/><path d="M60 26Q66 0 100 2Q94 30 60 26Z" fill="#4f8a5b"/><path d="M42 48Q70 34 88 50Q66 66 42 48Z" fill="#3f7049"/></svg></div>
+<div class="say" id="say" aria-live="off"></div>
+<div class="eaten"><div class="in"><b id="count">0</b> <span class="de">Banner gefressen, seit du hier bist</span><span class="en">gulped down since you got here</span></div></div>
+</header>
+
+<section><div class="in">
+<h2 class="de">Dieselbe Nachrichtenseite, erst ohne Blocker, dann mit</h2><h2 class="en">The same news site, first without the blocker, then with it</h2>
+<div class="wide"><video class="shot de" muted loop playsinline preload="metadata" poster="bilder/demo-de-poster.webp" width="1280" height="820" aria-label="Kurzes Video: Eine erfundene Nachrichtenseite voller Werbung, Pop-up und Laufband. Ein Klick auf den Blocker in der Seitenleiste, die Seite lädt neu und ist sauber, unten steht »8 blockiert«. Dann wird ein Newsletter-Kasten per Rechtsklick und »Etwas ausblenden« weggeklickt."><source src="bilder/demo-de.webm" type="video/webm"><source src="bilder/demo-de.mp4" type="video/mp4"></video><video class="shot en" muted loop playsinline preload="metadata" poster="bilder/demo-en-poster.webp" width="1280" height="820" aria-label="Short video: a made-up news site full of ads, a pop-up and a flashing bar. One click on the blocker in the sidebar, the page reloads clean, the bottom says 8 blocked. Then a newsletter box is removed with a right click and Hide something."><source src="bilder/demo-en.webm" type="video/webm"><source src="bilder/demo-en.mp4" type="video/mp4"></video></div>
+<div class="cols de">
+<p>Die Seite im Video ist erfunden, solche Seiten kennst du trotzdem. Potoo prüft jede Anfrage gegen 33 Filterlisten, mit derselben Engine wie Brave. Skripte von uBlock Origin kümmern sich um YouTube und andere, bei denen Listen allein nicht reichen. Tracker, die sich hinter fremden Adressen verstecken, fliegen auch raus.</p>
+<p>Der Newsletter-Kasten am Ende steht auf keiner Liste. Den räumst du selbst weg: Rechtsklick, »Etwas ausblenden«, und er kommt nicht wieder. Macht eine Seite Ärger, schaltest du den Blocker nur dort ab.</p>
+</div>
+<div class="cols en">
+<p>The site in the video is made up, but you know the type. Potoo checks every request against 33 filter lists, on the same engine as Brave. Scripts from uBlock Origin take care of YouTube and others where lists alone fall short. Trackers hiding behind someone else’s address get thrown out too.</p>
+<p>The newsletter box at the end is on no list. You clear that one yourself: right click, “Hide something”, and it stays gone. If a site acts up, you turn the blocker off just there.</p>
+</div>
+</div></section>
+
+<section style="padding-top:0"><div class="in">
+<div class="duo">
+<div><video class="shot de" muted loop playsinline preload="none" poster="bilder/suche-de-poster.webp" width="1280" height="820" aria-label="Kurzes Video: Strg+L, das Suchfeld schwebt über der verschwommenen Seite, »vogel« bringt Vorschläge aus dem Verlauf. Danach dasselbe auf der Startseite: Der Vogel tippt mit und fliegt mit der Suche los."><source src="bilder/suche-de.webm" type="video/webm"><source src="bilder/suche-de.mp4" type="video/mp4"></video><video class="shot en" muted loop playsinline preload="none" poster="bilder/suche-en-poster.webp" width="1280" height="820" aria-label="Short video: Ctrl+L, the search box floats above the blurred page, typing bird brings up pages from history. Then the same on the start page: the bird pecks along and flies off with the search."><source src="bilder/suche-en.webm" type="video/webm"><source src="bilder/suche-en.mp4" type="video/mp4"></video></div>
+<div>
+<h2 class="de">Die Adressleiste kommt, wenn du sie brauchst</h2><h2 class="en">The address bar shows up when you need it</h2>
+<p class="de">Du drückst <kbd>Strg</kbd> <kbd>L</kbd> und tippst los. Vorgeschlagen werden offene Tabs, Lesezeichen und Seiten, auf denen du schon warst. Das alles liegt auf deinem Rechner. Erst mit Enter geht etwas ins Netz.</p><p class="en">You press <kbd>Ctrl</kbd> <kbd>L</kbd> and start typing. It suggests open tabs, bookmarks and pages you have been to. All of that sits on your computer. Nothing goes online until you press Enter.</p>
+<p class="de">Gesucht wird mit Startpage, solange du nichts anderes einstellst. Die Tabs stehen links und klappen weg.</p><p class="en">It searches with Startpage unless you pick something else. Tabs live on the left and fold away.</p>
+</div></div>
+<div class="pair">
+<figure><video class="shot de" muted loop playsinline preload="none" poster="bilder/erweiterungen-de-poster.webp" width="1280" height="820" aria-label="Kurzes Video: Ein Klick auf das angeheftete Symbol öffnet die Seitenleiste einer Notiz-Erweiterung neben der Seite. Eine Notiz kommt dazu, beim Tabwechsel wechseln die Notizen mit."><source src="bilder/erweiterungen-de.webm" type="video/webm"><source src="bilder/erweiterungen-de.mp4" type="video/mp4"></video><video class="shot en" muted loop playsinline preload="none" poster="bilder/erweiterungen-en-poster.webp" width="1280" height="820" aria-label="Short video: a click on the pinned icon opens the side panel of a notes extension next to the page. A note is added, and switching tabs switches the notes too."><source src="bilder/erweiterungen-en.webm" type="video/webm"><source src="bilder/erweiterungen-en.mp4" type="video/mp4"></video>
+<figcaption><span class="de"><b>Erweiterungen aus dem Chrome Web Store.</b> Für sie sieht Potoo aus wie Chrome, deshalb gehen auch solche mit Seitenleiste. In private Tabs kommen sie nicht.</span><span class="en"><b>Extensions from the Chrome Web Store.</b> To them Potoo looks like Chrome, so the ones with a side panel work too. They can’t get into private tabs.</span></figcaption></figure>
+<figure><video class="shot de" muted loop playsinline preload="none" poster="bilder/einstellungen-de-poster.webp" width="1280" height="820" aria-label="Kurzes Video: Die Einstellungen öffnen sich, das Aussehen wechselt von dunkel auf hell und zurück, dann geht es nach unten bis zu den Tastenkürzeln."><source src="bilder/einstellungen-de.webm" type="video/webm"><source src="bilder/einstellungen-de.mp4" type="video/mp4"></video><video class="shot en" muted loop playsinline preload="none" poster="bilder/einstellungen-en-poster.webp" width="1280" height="820" aria-label="Short video: the settings open, the appearance switches from dark to light and back, then the list scrolls down to the keyboard shortcuts."><source src="bilder/einstellungen-en.webm" type="video/webm"><source src="bilder/einstellungen-en.mp4" type="video/mp4"></video>
+<figcaption><span class="de"><b>Einstellungen.</b> Eine einzige Seite, zu jedem Schalter ein Satz. Hell oder dunkel richtet sich nach deinem System.</span><span class="en"><b>Settings.</b> A single page, one sentence per switch. Light or dark follows your system.</span></figcaption></figure>
+</div></div></section>
+
+<section style="padding-top:0"><div class="in">
+<h2 class="de">Was sonst noch drin ist</h2><h2 class="en">What else is in there</h2>
+<div class="cols" id="features"></div>
+</div></section>
+
+<section class="cmp" id="vergleich" style="padding-top:0"><div class="in">
+<h2 class="de">Neben Brave, Chrome und Firefox</h2><h2 class="en">Next to Brave, Chrome and Firefox</h2>
+<div class="scroll"><table id="cmp"><thead><tr><th><span class="de">Ab Werk</span><span class="en">Out of the box</span></th><th>Potoo</th><th>Brave</th><th>Chrome</th><th>Firefox</th></tr></thead><tbody></tbody></table></div>
+<p class="de fine">Potoo gibt es nur für Linux und ohne Abgleich zwischen Geräten. Dafür braucht es auch kein Konto.<br>Stand Dezember 2026, Voreinstellungen am Computer. Bei den anderen lassen sich Gesponsertes und Nutzungsdaten abschalten, bei Brave auch Wallet und Rewards. Firefox zeigt Gesponsertes je nach Region und hat eigene Add-ons statt des Chrome Web Store.</p><p class="en fine">Potoo is for Linux only and has no sync between devices. It needs no account either.<br>As of December 2026, default settings on a computer. The others let you turn off sponsored content and usage data, and Brave its Wallet and Rewards too. Firefox shows sponsored content depending on the region and has its own add-ons instead of the Chrome Web Store.</p>
+</div></section>
+
+<section id="nerds" style="padding-top:0"><div class="in duo even">
+<div>
+<h2 class="de">Für Nerds: 6&nbsp;Mikrosekunden pro Anfrage</h2><h2 class="en">For nerds: 6&nbsp;microseconds per request</h2>
+<p class="de">So lange braucht der Blocker, um eine Adresse gegen rund 220.000 Regeln zu prüfen. Er ist in Rust geschrieben und sitzt direkt im Browser. Während du einmal blinzelst, schafft ein einziger Kern gut 23.000 Anfragen.</p><p class="en">That’s how long the blocker takes to check one address against about 220,000 rules. It is written in Rust and sits right inside the browser. In the blink of an eye, a single core gets through some 23,000 requests.</p>
+<p class="de">Vom Start bis zur ersten fertigen Seite vergeht keine Sekunde. Die Regeln zu laden kostet davon keine 4 Millisekunden.</p><p class="en">From launch to the first finished page it takes less than a second. Loading the rules accounts for less than 4 milliseconds of that.</p>
+<p class="de">Drumherum: 7.700 Zeilen Rust, 730 Zeilen Patch für CEF und Chromium und knapp 100 Tests, die einen echten Browser bedienen.</p><p class="en">Around it: 7,700 lines of Rust, a 730-line patch for CEF and Chromium and just under 100 tests that drive a real browser.</p>
+</div>
+<div><pre class="term" tabindex="0"><b>$ cargo run --release -p potoo-shields \
+    --example speed -- target/smoke</b>
+engine loaded in 3.9 ms (median of 15)
+192000 requests, 60000 not simply allowed
+per request: mean 6.3 µs, median 5.5 µs,
+             99% under 10.4 µs</pre>
+<p class="de fine">Gemessen im Dezember 2026 auf einem Ryzen 7 5700X, ein Kern, echte Listen. Der Test liegt im Quellcode. Ein Blinzeln ist mit 0,15 Sekunden gerechnet.</p><p class="en fine">Measured in December 2026 on a Ryzen 7 5700X, one core, real lists. The test is in the source code. A blink is counted as 0.15 seconds.</p></div>
+</div></section>
+
+<section class="sky" id="vogel">
+<svg class="back" viewBox="0 0 1200 640" preserveAspectRatio="xMidYMax slice" aria-hidden="true"><defs><linearGradient id="day" x1="0" y1="0" x2="0" y2="1"><stop id="top" offset="0" stop-color="#14103a"/><stop id="low" offset="1" stop-color="#3a2c7a"/></linearGradient></defs>
+<rect width="1200" height="640" fill="url(#day)"/><g id="skystars" fill="#fff" transform="translate(580)"></g><circle id="orb" cx="900" cy="110" r="44" fill="#fff3cf"/>
+<path id="hill1" d="M0 470C180 420 330 460 520 420S900 390 1200 440V640H0Z"/><path id="hill2" d="M0 540C220 500 430 540 640 505S1000 500 1200 520V640H0Z"/></svg>
+<div class="in">
+<h2 class="de">Er lebt nach deiner Uhr</h2><h2 class="en">He lives by your clock</h2>
+<p class="de">Potoos gibt es wirklich. Sie sitzen in Mittel- und Südamerika tagsüber so still auf einem Ast, dass man sie für ein Stück davon hält, und jagen nachts Insekten. Der hier macht es genauso. Schieb die Zeit weiter.</p><p class="en">Potoos are real. By day they sit on branches in Central and South America, so still that you take them for a piece of wood, and at night they hunt insects. This one does the same. Move the time along.</p>
+<div class="clock"><b id="hour">22:00</b><input type="range" id="time" min="0" max="23" step="1" value="22" aria-label="Uhrzeit / time of day"></div>
+</div>
+<div class="perch" id="skyperch"><svg class="branch" viewBox="0 0 1200 60" preserveAspectRatio="none" aria-hidden="true"><path d="M-10 26C180 14 330 34 520 24S900 20 1210 30L1210 52C980 44 760 50 540 46S200 40 -10 54Z" fill="#6b4530"/><path d="M-10 26C180 14 330 34 520 24S900 20 1210 30L1210 36C900 26 700 32 520 31S180 22 -10 34Z" fill="#94674a"/></svg></div>
+<div class="say on" id="skysay"></div>
+</section>
+
+<section id="eastereggs"><div class="in">
+<h2 class="de">Was er so anstellt</h2><h2 class="en">What he gets up to</h2>
+<div class="three" id="eggs"></div>
+<div class="cols de"><p>Das sind drei von vielen. Den Rest findest du selbst, sogar ein kleines Spiel ist versteckt. Ein paar Tipps: Er hat Lieblingswörter. Lass ihn mal eine Weile in Ruhe. Zieh den Internetstecker. Mach zu viele Tabs auf.</p><p>Feiertage lässt er nicht aus, manchmal antwortet er, wenn man ihn ruft, und wer lange genug durchhält, bekommt etwas. Alte Spieler kennen die Tasten. Wem das alles zu viel ist, der schaltet in den Einstellungen »Faxen machen« aus.</p></div>
+<div class="cols en"><p>These are three of many. The rest is yours to find, there is even a small game hidden away. Some tips: he has favourite words. Leave him alone for a while. Pull the internet plug. Open too many tabs.</p><p>He never misses a holiday, sometimes he answers when you call, and if you hold out long enough you get something. Old gamers know the keys. If it’s all too much, turn off “Antics” in the settings.</p></div>
+</div></section>
+
+<section class="memes"><div class="in">
+<h2 class="de">Wer weiß, der weiß</h2><h2 class="en">If you know, you know</h2>
+<div class="three">
+<figure class="meme"><b><span class="de">„Werbeblocker sind auf YouTube nicht erlaubt.“</span><span class="en">“Ad blockers are not allowed on YouTube.”</span></b><div class="pic" id="m1"><div class="player"><s></s><i></i></div><div class="modal"><span class="de">Werbeblocker sind auf YouTube nicht erlaubt.</span><span class="en">Ad blockers are not allowed on YouTube.</span><br><u><span class="de">Werbung zulassen</span><span class="en">Allow ads</span></u></div></div><p><span class="de">Potoo: „Welcher Werbeblocker? Ich seh hier nur Snacks.“</span><span class="en">Potoo: “What ad blocker? I only see snacks.”</span></p></figure>
+<figure class="meme"><b><span class="de">Chrome mit 4 Tabs vs. Potoo mit 40 Tabs</span><span class="en">Chrome with 4 tabs vs. Potoo with 40 tabs</span></b><div class="pic" id="m2"><div class="ram"><div><span>Chrome, 4 Tabs</span><span class="bar"><i style="width:97%;background:#ff6f91"></i></span><span class="de">RAM: ja.</span><span class="en">RAM: yes.</span></div><div><span>Potoo, 40 Tabs</span><span class="bar"><i style="width:24%;background:var(--bird)"></i></span><span class="de">Die anderen 37 schlafen.</span><span class="en">The other 37 are asleep.</span></div></div><div class="zzz">z z z</div></div><p><span class="de">Tabs, die du nicht ansiehst, legen sich schlafen. Wie der Vogel.</span><span class="en">Tabs you don’t look at go to sleep. Like the bird.</span></p></figure>
+<figure class="meme"><b><span class="de">„Wir und unsere 1.467 Partner schätzen deine Privatsphäre.“</span><span class="en">“We and our 1,467 partners value your privacy.”</span></b><div class="pic" id="m3"></div><p><span class="de">Klar.</span><span class="en">Sure.</span></p></figure>
+</div>
+<p class="de after">Der Balken in der Mitte ist ein Witz. Gemessen: 10 werbelastige Seiten brauchen in Potoo 1,8 GB Arbeitsspeicher, und 0,8 GB, sobald 9 davon schlafen.</p><p class="en after">The bar in the middle is a joke. Measured: 10 ad-heavy sites take 1.8 GB of memory in Potoo, and 0.8 GB once 9 of them are asleep.</p>
+</div></section>
+
+<section id="fragen"><div class="in">
+<h2 class="de">Fragen</h2><h2 class="en">Questions</h2>
+<div class="cols qa" id="faq"></div>
+</div></section>
+
+<section class="end"><div class="in three">
+<div><h2 class="de">Technik</h2><h2 class="en">Under the hood</h2>
+<p class="de">Chromium 158 über CEF 158.0.7, selbst gebaut. Das Programm ist in Rust geschrieben, die Oberfläche in HTML, CSS und JavaScript, der Vogel ist ein SVG.</p><p class="en">Chromium 158 through CEF 158.0.7, our own build. The program is written in Rust, the interface in HTML, CSS and JavaScript, the bird is an SVG.</p>
+<p class="de">Ein eigener Patch an Chromium sorgt dafür, dass Potoos Tabs für Erweiterungen echte Chrome-Tabs sind. Geblockt wird mit adblock-rust von Brave und Scriptlets von uBlock Origin und Brave.</p><p class="en">A patch to Chromium makes Potoo’s tabs real Chrome tabs for extensions. Blocking runs on Brave’s adblock-rust and scriptlets from uBlock Origin and Brave.</p>
+<p class="de">Im Flatpak läuft Chromiums Sandbox über zypak. Lizenz: GPL-3.0-or-later.</p><p class="en">In the Flatpak, Chromium’s sandbox runs through zypak. Licence: GPL-3.0-or-later.</p></div>
+<div><h2 class="de">Tastenkürzel</h2><h2 class="en">Shortcuts</h2><dl id="keys"></dl></div>
+<div><h2 class="de">Versionen</h2><h2 class="en">Versions</h2><dl id="steps"></dl></div>
+</div></section>
+<footer><div class="in"><div><p class="de">Potoo ist ein Projekt von Lamahr. Die Videos sind vom Dezember 2026 und zeigen Version 0.8.</p><p class="en">Potoo is a project by Lamahr. The videos are from December 2026 and show version 0.8.</p></div></div></footer>
+
+<script>
+{
+const BIRD = `<g class="body">
+  <path d="M214 84C206 62 190 46 166 36L148 26L146 33L124 27L126 36C100 40 84 58 80 84C78 102 72 116 66 134C56 166 54 190 60 214C100 226 130 214 146 194C170 186 190 162 194 136C196 124 202 112 214 100Z" fill="url(#plumage)"/>
+  <path d="M74 116C62 148 54 188 58 226L62 250L76 238L86 252C112 220 138 192 142 160C144 134 112 116 74 116Z" fill="url(#wing)"/>
+  <path d="M84 150C80 172 78 190 78 206M104 152C102 168 98 184 94 198" fill="none" stroke="#a78bfa" stroke-width="6" stroke-linecap="round"/>
+  <path d="M160 140v14M176 130v13M164 164v8" stroke="#6a4cd0" stroke-width="6" stroke-linecap="round"/>
+  <g class="throat"><path d="M128 96C150 104 190 104 214 95C212 128 200 152 176 156C150 156 132 130 128 96Z" fill="#3a1640"/><path d="M146 124C160 116 190 118 200 126C196 142 188 152 176 153C162 152 152 140 146 124Z" fill="#f07ba8"/></g>
+  <path d="M207 69C224 76 232 90 225 107C221 101 214 98 204 99Z" fill="#7256d6"/>
+  <path d="M214 96C190 105 160 106 134 96" fill="none" stroke="#2a1d52" stroke-width="6" stroke-linecap="round"/>
+  <circle cx="162" cy="70" r="24.5" fill="#2a1d52"/>
+  <g clip-path="url(#socket)"><circle cx="162" cy="70" r="20" fill="#ffcf4a"/><g class="pupil"><circle cx="163.5" cy="70" r="10.5" fill="#1a1230"/><circle cx="168" cy="65" r="3.4" fill="#fff"/></g><rect class="lid" x="138" y="46" width="48" height="48" fill="#8467e0"/></g>
+</g>`;
+const NS = 'http://www.w3.org/2000/svg';
+const makeBird = holder => {
+  const svg = document.createElementNS(NS, 'svg');
+  svg.setAttribute('class', 'bird');
+  svg.setAttribute('viewBox', '30 10 226 246');
+  svg.innerHTML = BIRD;
+  holder.appendChild(svg);
+  return svg;
+};
+const calm = matchMedia('(prefers-reduced-motion: reduce)').matches;
+// A clip plays only while it is on screen. Hidden ones (the other language) never are.
+const onScreen = new IntersectionObserver(all => all.forEach(({ target: v, isIntersecting }) => { if (isIntersecting) v.play().catch(e => { if (e.name === 'NotAllowedError') v.controls = true; }); else v.pause(); }), { threshold: .25 });
+const watch = v => { v.muted = true; if (calm) v.controls = true; else onScreen.observe(v); };
+document.querySelectorAll('video.shot').forEach(watch);
+const pick = list => list[Math.floor(Math.random() * list.length)];
+const esc = s => String(s).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' })[c]);
+const stars = (g, n, w, h) => { g.innerHTML = Array.from({ length: n }, () => `<circle cx="${(Math.random() * w).toFixed(0)}" cy="${(Math.random() * h).toFixed(0)}" r="${(Math.random() * 1.6 + .5).toFixed(1)}"${Math.random() < .4 && !calm ? ` class="twinkle" style="animation-delay:${(Math.random() * 3).toFixed(1)}s"` : ''}/>`).join(''); };
+
+// Language: the browser's, or what the visitor chose.
+let lang = /^de\b/i.test(navigator.language) ? 'de' : 'en';
+try { lang = localStorage.getItem('potoo-lang') || lang; } catch {}
+const L = (de, en) => lang === 'de' ? de : en;
+
+// Everything the script writes, in both languages.
+const TEXT = {
+  de: {
+    fed: ['Haps.', 'Schmeckt nach Werbebanner.', 'Noch eine?', 'Mlem.', 'Ich ess sonst nur Pop-ups.'],
+    poked: ['Ich bin ein Ast. Ehrlich.', 'Hm? Ich war nie weg.', 'Endlich dunkel. Wo geht’s hin?', 'Nicht anfassen, ich arbeite.', 'Hast du Motten dabei?'],
+    ads: ['JETZT KAUFEN!', '-70 % NUR HEUTE', 'Sie haben gewonnen!', 'Klick mich', 'Abo verlängern?', 'Cookies?', 'Single in deiner Nähe', 'GRATIS*'],
+    times: ['Endlich dunkel. Wo geht’s hin?', 'Guten Morgen. Gute Nacht.', 'Pssst. Ich bin ein Ast.', 'Feierabend. Für dich. Ich fang jetzt an.', 'Beste Zeit des Tages.'],
+    cmp: ['Werbeblocker', 'Schutz vor Trackern', 'Störendes per Klick dauerhaft ent­fernen', 'Erweiterungen aus dem Chrome Web Store', 'Startseite ohne Gesponsertes', 'Keine Nutzungsdaten an den Hersteller', 'Ohne Krypto-Wallet und Belohnungs­programm', 'Ein Vogel, der die Werbung frisst'],
+    yes: 'Ja', no: 'Nein',
+    features: [
+      ['Passwörter', 'liegen verschlüsselt auf deinem Rechner, auf Wunsch hinter einem Hauptpasswort. Aus Brave und Chrome ziehen sie mit um.'],
+      ['Schlafende Tabs.', 'Wer eine halbe Stunde nicht angesehen wird, legt sich hin und gibt seinen Speicher frei. Ein Klick weckt ihn.'],
+      ['Mini-Fenster.', '<kbd>Alt</kbd> <kbd>P</kbd>, und das Video schwebt über allem anderen. Auf Wunsch von allein, sobald du den Tab wechselst.'],
+      ['Störendes ausblenden.', '<kbd>Alt</kbd> <kbd>X</kbd>, dann auf das Ding klicken. Es bleibt weg, auch beim nächsten Besuch.'],
+      ['Private Tabs', 'hinterlassen keinen Verlauf, und mit dem letzten verschwinden die Cookies. Der Vogel tut dort so, als wäre er ein Ast.'],
+      ['Bibliothek.', 'Lesezeichen, Verlauf, Passwörter und Erweiterungen stehen an einem Ort und lassen sich durchsuchen.'],
+      ['Tabs', 'kannst du anheften, stummschalten, duplizieren und ziehen. Nach einem Neustart laden sie erst, wenn du sie ansiehst.'],
+      ['Deutsch und Englisch,', 'je nach System. Der Vogel spricht beides.'],
+    ],
+    shots: [
+      ['jagd', 'Werbung fangen', 'Jede geblockte Anzeige fliegt als Beute oben links in seinen Schnabel. Die Zahl daneben zählt mit.'],
+      ['pizza', 'Pizza', 'Tipp „pizza“, und er klaut sich ein Stück: „Das Stück gehört jetzt mir.“'],
+      ['katze', 'Katze?!', 'Bei „katze“ erschrickt er. Lustig findet er das nicht.'],
+    ],
+    keys: [['Strg L', 'Suchfeld öffnen'], ['Strg T', 'Neuer Tab'], ['Strg Umschalt N', 'Privater Tab'], ['Strg W', 'Tab schließen'], ['Strg F', 'Auf der Seite suchen'], ['Strg D', 'Lesezeichen setzen'], ['Strg Umschalt O', 'Lesezeichen'], ['Strg H', 'Verlauf'], ['Strg ,', 'Einstellungen'], ['Alt X', 'Störendes wegklicken'], ['Alt P', 'Video ins Mini-Fenster'], ['Strg Klick', 'Link im Hintergrund-Tab']],
+    or: 'oder', click: 'Klick', middle: 'Mittelklick',
+    steps: [
+      ['0.3', 'Vogel mit Persönlichkeit, Einstellungen, private Tabs, Drucken'],
+      ['0.4', 'Passwörter: merken, ausfüllen, ausdenken, aus Brave übernehmen, Hauptpasswort'],
+      ['0.5', 'Störendes wegklicken, Mini-Fenster für Videos'],
+      ['0.6', 'Eigenes Chromium mit H.264: Twitch und X laufen'],
+      ['0.7', 'Englische Oberfläche, Flatpak, echte Chrome-Tabs für Erweiterungen'],
+      ['0.8', 'Erweiterungen oben anheften, Tabs schlafen wie in Chrome, große Easter Eggs, Passwörter auch aus Chrome'],
+    ],
+    faq: [
+      ['Was kostet er?', 'Nichts. Potoo ist freie Software unter der GPL-3.0.'],
+      ['Kann ich ihn schon herunterladen?', 'Noch nicht. Er kommt als Flatpak-Datei über GitHub.'],
+      ['Läuft er auf Windows oder Mac?', 'Nein, nur auf Linux.'],
+      ['Schickt er etwas nach Hause?', 'Es gibt kein Zuhause. Potoo hat keinen Server, kein Konto und keine Nutzungsstatistik. Die Filterlisten holt er sich direkt bei denen, die sie pflegen. Seiten bekommen über Global Privacy Control gesagt, dass du nicht verfolgt werden willst.'],
+      ['Zeigt er selbst Werbung?', 'Nein. Auch keine Partnerangebote auf der Startseite, kein Wallet und keine Punkte zum Sammeln.'],
+      ['Kann ich von Brave oder Chrome umziehen?', 'Ja, mit Lesezeichen und Passwörtern, auch wenn sie in KWallet oder im GNOME-Schlüsselbund liegen.'],
+      ['Wie kommen Sicherheitsupdates?', 'Mit einer neuen Potoo-Version, denn er bringt sein eigenes Chromium mit. Das kann länger dauern als bei Chrome oder Brave.'],
+      ['Laufen Twitch und X?', 'Ja. Den Decoder für H.264 nimmt er sich aus Flatpak, das ihn bei der Installation gleich mitbringt.'],
+      ['Nervt der Vogel nicht irgendwann?', 'Tagsüber schläft er viel. Und mit »Faxen machen« aus sitzt er nur noch da.'],
+      ['Wer steckt dahinter?', 'Lamahr. Keine Firma, keine Investoren.'],
+    ],
+  },
+  en: {
+    fed: ['Gulp.', 'Tastes like banner ad.', 'Another one?', 'Mlem.', 'Usually I only eat pop-ups.'],
+    poked: ['I’m a branch. Honest.', 'Hm? I never left.', 'Finally dark. Where to?', 'Don’t touch, I’m working.', 'Got any moths?'],
+    ads: ['BUY NOW!', '-70% TODAY ONLY', 'You have won!', 'Click me', 'Renew subscription?', 'Cookies?', 'Singles near you', 'FREE*'],
+    times: ['Finally dark. Where to?', 'Good morning. Good night.', 'Shhh. I’m a branch.', 'Your day is done. Mine starts now.', 'Best time of day.'],
+    cmp: ['Ad blocker', 'Tracker protection', 'Remove annoyances for good with a click', 'Extensions from the Chrome Web Store', 'Start page without sponsored content', 'No usage data sent to the maker', 'No crypto wallet or rewards program', 'A bird that eats the ads'],
+    yes: 'Yes', no: 'No',
+    features: [
+      ['Passwords', 'are stored encrypted on your computer, behind a main password if you like. They move over from Brave and Chrome.'],
+      ['Sleeping tabs.', 'Any tab you haven’t looked at for half an hour lies down and frees its memory. One click wakes it.'],
+      ['Mini window.', '<kbd>Alt</kbd> <kbd>P</kbd>, and the video floats above everything else. If you like, on its own as soon as you switch tabs.'],
+      ['Hide what bugs you.', '<kbd>Alt</kbd> <kbd>X</kbd>, then click the thing. It stays gone, on your next visit too.'],
+      ['Private tabs', 'leave no history, and the cookies vanish with the last one. In there the bird pretends to be a branch.'],
+      ['Library.', 'Bookmarks, history, passwords and extensions are in one place, and you can search them.'],
+      ['Tabs', 'can be pinned, muted, duplicated and dragged. After a restart they only load once you look at them.'],
+      ['German and English,', 'depending on your system. The bird speaks both.'],
+    ],
+    shots: [
+      ['jagd', 'Catching ads', 'Every blocked ad flies into his beak at the top left as prey. The number next to it keeps count.'],
+      ['pizza', 'Pizza', 'Type “pizza” and he steals a slice: “This slice is mine now.”'],
+      ['katze', 'Cat?!', 'Type “cat” and he gets a fright. He does not find it funny.'],
+    ],
+    keys: [['Ctrl L', 'Open the search box'], ['Ctrl T', 'New tab'], ['Ctrl Shift N', 'Private tab'], ['Ctrl W', 'Close tab'], ['Ctrl F', 'Find on page'], ['Ctrl D', 'Bookmark'], ['Ctrl Shift O', 'Bookmarks'], ['Ctrl H', 'History'], ['Ctrl ,', 'Settings'], ['Alt X', 'Click away annoyances'], ['Alt P', 'Video to the mini window'], ['Ctrl Click', 'Open link in a background tab']],
+    or: 'or', click: 'Click', middle: 'Middle-click',
+    steps: [
+      ['0.3', 'A bird with personality, settings, private tabs, printing'],
+      ['0.4', 'Passwords: remember, fill in, make up, import from Brave, main password'],
+      ['0.5', 'Click away annoyances, mini window for videos'],
+      ['0.6', 'Own Chromium build with H.264: Twitch and X work'],
+      ['0.7', 'English interface, Flatpak, real Chrome tabs for extensions'],
+      ['0.8', 'Pin extensions to the top bar, tabs sleep like in Chrome, big easter eggs, passwords from Chrome too'],
+    ],
+    faq: [
+      ['What does he cost?', 'Nothing. Potoo is free software under the GPL-3.0.'],
+      ['Can I download him yet?', 'Not yet. He is coming as a Flatpak file on GitHub.'],
+      ['Does he run on Windows or Mac?', 'No, only on Linux.'],
+      ['Does he phone home?', 'There is no home. Potoo has no server, no account and no usage statistics. He gets the filter lists straight from the people who maintain them. Through Global Privacy Control, sites are told that you don’t want to be tracked.'],
+      ['Does he show ads of his own?', 'No. No partner offers on the start page either, no wallet and no points to collect.'],
+      ['Can I move over from Brave or Chrome?', 'Yes, with bookmarks and passwords, even when they sit in KWallet or the GNOME keyring.'],
+      ['How do security updates arrive?', 'With a new Potoo version, because he brings his own Chromium. That can take longer than with Chrome or Brave.'],
+      ['Do Twitch and X work?', 'Yes. He takes the H.264 decoder from Flatpak, which brings it along during installation.'],
+      ['Won’t the bird get annoying?', 'He sleeps a lot during the day. And with “Antics” off he just sits there.'],
+      ['Who is behind it?', 'Lamahr. No company, no investors.'],
+    ],
+  },
+};
+const t = () => TEXT[lang];
+
+// Hero: the bird follows the mouse, blinks, and eats the banners flying past.
+const stage = document.getElementById('hero');
+const bird = makeBird(document.getElementById('perch'));
+const pupil = bird.querySelector('.pupil');
+const say = document.getElementById('say');
+const counter = document.getElementById('count');
+let eaten = 0, quiet;
+const speak = (el, text, ms = 2200) => { el.textContent = text; el.classList.add('on'); clearTimeout(quiet); quiet = setTimeout(() => el.classList.remove('on'), ms); };
+addEventListener('pointermove', e => {
+  const r = bird.getBoundingClientRect();
+  const ex = r.left + r.width * (162 - 30) / 226, ey = r.top + r.height * (70 - 10) / 246;
+  const dx = e.clientX - ex, dy = e.clientY - ey, d = Math.hypot(dx, dy) || 1, k = Math.min(d / 200, 1) * 6;
+  pupil.style.transform = `translate(${(dx / d * k).toFixed(1)}px,${(dy / d * k).toFixed(1)}px)`;
+});
+const blink = () => { bird.classList.add('blink'); setTimeout(() => bird.classList.remove('blink'), 150); setTimeout(blink, 2500 + Math.random() * 4000); };
+setTimeout(blink, 1800);
+const showCount = () => { counter.textContent = eaten.toLocaleString(L('de-DE', 'en-US')); };
+const gulp = () => { bird.classList.add('gulp'); setTimeout(() => bird.classList.remove('gulp'), 260); eaten++; showCount(); };
+bird.addEventListener('click', () => { bird.classList.add('hop'); setTimeout(() => bird.classList.remove('hop'), 380); speak(say, pick(t().poked)); });
+const COLOURS = [['#e5383b', '#fff'], ['#fff', '#c1121f'], ['#0077b6', '#fff'], ['#2b9348', '#fff'], ['#fff', '#20163a'], ['#7a4419', '#fff'], ['#f72585', '#fff'], ['#20163a', '#ffcf4a']];
+const fly = () => {
+  if (document.hidden) return;
+  const n = Math.floor(Math.random() * COLOURS.length), [bg, fg] = COLOURS[n];
+  const ad = document.createElement('div');
+  ad.className = 'ad';
+  ad.textContent = t().ads[n];
+  ad.style.background = bg; ad.style.color = fg;
+  stage.appendChild(ad);
+  const s = stage.getBoundingClientRect(), b = bird.getBoundingClientRect();
+  const tx = b.left - s.left + b.width * (220 - 30) / 226 - ad.offsetWidth / 2, ty = b.top - s.top + b.height * (92 - 10) / 246 - ad.offsetHeight / 2;
+  const sy = 60 + Math.random() * (ty - 40);
+  const run = ad.animate([
+    { transform: `translate(${s.width + 20}px,${sy}px) rotate(${(Math.random() * 16 - 8).toFixed(0)}deg) scale(1)` },
+    { transform: `translate(${(tx + s.width) / 2}px,${(sy + ty) / 2 - 40}px) rotate(0deg) scale(.9)`, offset: .6 },
+    { transform: `translate(${tx}px,${ty}px) rotate(0deg) scale(.15)` },
+  ], { duration: 2200, easing: 'ease-in' });
+  run.onfinish = () => { ad.remove(); gulp(); if (Math.random() < .35) speak(say, pick(t().fed), 1600); };
+};
+if (calm) eaten = 33; else { setTimeout(fly, 900); setInterval(fly, 3000); }
+
+// The day: sky, sun or moon, and what he says at that hour.
+const sky = document.getElementById('vogel');
+const skyBird = makeBird(document.getElementById('skyperch'));
+stars(document.getElementById('skystars'), 45, 620, 400);
+const time = document.getElementById('time'), hourOut = document.getElementById('hour'), skySay = document.getElementById('skysay');
+const TIMES = [[0, 4, '#14103a', '#3a2c7a'], [5, 9, '#f2a07b', '#ffd9a8'], [10, 16, '#6fb3ea', '#cfe8fb'], [17, 21, '#3b2a78', '#e9829a'], [22, 23, '#14103a', '#3a2c7a']];
+// The same hours, dimmed for the dark page.
+const DIM = ['#0c1a2a', '#1d3f4c', '#2f3157', '#a8606a', '#20508f', '#6a9cc6', '#2a1d4d', '#96506a', '#0c1a2a', '#1d3f4c'];
+const setHour = h => {
+  const index = TIMES.findIndex(([a, b]) => h >= a && h <= b), dark = document.documentElement.dataset.mode !== 'day', [top, low] = dark ? DIM.slice(index * 2, index * 2 + 2) : TIMES[index].slice(2);
+  const day = h >= 6 && h <= 18;
+  hourOut.textContent = `${String(h).padStart(2, '0')}:00`;
+  document.getElementById('top').setAttribute('stop-color', top);
+  document.getElementById('low').setAttribute('stop-color', low);
+  document.getElementById('skystars').style.opacity = day ? 0 : 1;
+  const angle = Math.PI * (day ? (h - 6) / 12 : ((h + 6) % 24) / 12);
+  const narrow = innerWidth <= 860;
+  const orb = document.getElementById('orb');
+  orb.setAttribute('cx', ((narrow ? 440 : 560) + (narrow ? 320 : 600) * angle / Math.PI).toFixed(0));
+  orb.setAttribute('cy', (450 - (narrow ? 110 : 350) * Math.sin(angle)).toFixed(0));
+  sky.classList.toggle('light', !dark && (index === 1 || index === 2));
+  orb.setAttribute('fill', day ? '#ffe07a' : '#fff3cf');
+  document.getElementById('hill1').setAttribute('fill', day ? (dark ? '#2b5f55' : '#7fae7a') : (dark ? '#12303a' : '#2a1f60'));
+  document.getElementById('hill2').setAttribute('fill', day ? (dark ? '#1f4a44' : '#5a8c5c') : (dark ? '#0b2026' : '#1d1548'));
+  skyBird.classList.toggle('asleep', h >= 10 && h <= 16);
+  skySay.textContent = t().times[index];
+};
+time.value = new Date().getHours();
+time.addEventListener('input', () => setHour(+time.value));
+document.getElementById('mode').addEventListener('click', () => {
+  const root = document.documentElement, next = root.dataset.mode === 'day' ? 'night' : 'day';
+  root.dataset.mode = next;
+  try { localStorage.setItem('potoo-mode', next); } catch {}
+  setHour(+time.value);
+});
+
+// Memes: the same bird, in three moods.
+const m1 = makeBird(document.getElementById('m1')); m1.classList.add('gulp'); Object.assign(m1.style, { right: '-6%', bottom: '-8%', width: '46%' });
+const m2 = makeBird(document.getElementById('m2')); m2.classList.add('asleep'); Object.assign(m2.style, { right: '3%', bottom: '-12%', width: '20%' });
+const m3 = makeBird(document.getElementById('m3')); Object.assign(m3.style, { left: '-49%', top: '-10%', width: '170%' });
+
+const CMP = [[1, 1, 0, 0], [1, 1, 0, 1], [1, 1, 0, 0], [1, 1, 1, 0], [1, 0, 1, 0], [1, 0, 0, 0], [1, 0, 1, 1], [1, 0, 0, 0]];
+const key = k => k.split(' ').map(x => x === '|' ? esc(t().or) : x === t().click || x === t().middle ? esc(x) : `<kbd>${esc(x)}</kbd>`).join(' ');
+
+const render = () => {
+  const x = t();
+  document.documentElement.lang = lang;
+  document.body.classList.toggle('en', lang === 'en');
+  if (calm) document.querySelectorAll('video.shot').forEach(v => { if (!v.classList.contains(lang)) v.pause(); });
+  const mark = v => `<span class="${v ? 'yes' : 'no'}">${v ? x.yes : x.no}</span>`;
+  document.querySelector('#cmp tbody').innerHTML = CMP.map((v, n) => `<tr><td>${esc(x.cmp[n])}</td>${v.map((y, i) => `<td${i ? '' : ''}>${mark(y)}</td>`).join('')}</tr>`).join('');
+  document.getElementById('features').innerHTML = x.features.map(([a, b]) => `<p><b>${esc(a)}</b> ${b}</p>`).join('');
+  const eggs = document.getElementById('eggs');
+  eggs.querySelectorAll('video').forEach(v => onScreen.unobserve(v));
+  eggs.innerHTML = x.shots.map(([f, a, b]) => `<figure><video muted loop playsinline preload="none" poster="bilder/${f}-${lang}-poster.webp" width="1280" height="820" aria-label="${esc(a)}: ${esc(b)}"><source src="bilder/${f}-${lang}.webm" type="video/webm"><source src="bilder/${f}-${lang}.mp4" type="video/mp4"></video><figcaption>${esc(b)}</figcaption></figure>`).join('');
+  eggs.querySelectorAll('video').forEach(watch);
+  document.getElementById('keys').innerHTML = x.keys.map(([k, d]) => `<dt>${key(k)}</dt><dd>${esc(d)}</dd>`).join('');
+  document.getElementById('steps').innerHTML = x.steps.map(([v, d]) => `<dt>${esc(v)}</dt><dd>${esc(d)}</dd>`).join('');
+  document.getElementById('faq').innerHTML = x.faq.map(([q, a]) => `<div><h3>${esc(q)}</h3><p>${esc(a)}</p></div>`).join('');
+  setHour(+time.value);
+  showCount();
+};
+document.getElementById('lang').addEventListener('click', () => {
+  lang = lang === 'de' ? 'en' : 'de';
+  try { localStorage.setItem('potoo-lang', lang); } catch {}
+  render();
+});
+render();
+}
+</script>
+</body>
+</html>
